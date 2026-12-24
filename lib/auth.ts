@@ -1,12 +1,14 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { hasPermission, type Permission } from './permissions';
 import { SESSION_COOKIE, verifySession, type SessionPayload } from './session';
 
-// Default owner account comes from environment variables.
-// In local development without ADMIN_PASSWORD set, a clear demo account is enabled.
+// Root owner account comes from environment variables.
+// In local development without ADMIN_PASSWORD set, a clear demo password is used.
 export function getConfiguredAdmin() {
   const email = (process.env.ADMIN_EMAIL || 'owner@aybuna.local').toLowerCase().trim();
-  const password = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'aybuna2026' : '');
+  const password =
+    process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'aybuna2026' : '');
   return { email, password, isDemoDefault: !process.env.ADMIN_PASSWORD };
 }
 
@@ -21,10 +23,16 @@ export async function getSessionFromCookies(): Promise<SessionPayload | null> {
   return verifySession(store.get(SESSION_COOKIE)?.value);
 }
 
-export async function requireAdminApi(): Promise<SessionPayload | Response> {
+export async function requireAdminApi(perm?: Permission): Promise<SessionPayload | Response> {
   const session = await getSessionFromCookies();
   if (!session) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (perm && !hasPermission(session.role, perm)) {
+    return Response.json(
+      { error: `Forbidden: "${session.role}" role lacks "${perm}" permission.` },
+      { status: 403 },
+    );
   }
   return session;
 }

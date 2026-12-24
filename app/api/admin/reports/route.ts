@@ -4,7 +4,7 @@ import { ensurePhase3Data, estimateOrderCogs, readStore } from '@/lib/store';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('reports');
   if (auth instanceof Response) return auth;
 
   const store = ensurePhase3Data(readStore());

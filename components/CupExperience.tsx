@@ -61,6 +61,7 @@ function TouchIcon({ id }: { id: 'salt' | 'herb' | 'spice' }) {
 export default function CupExperience() {
   const {
     audio,
+    cartCount,
     addToCart,
     saveCreation,
     savedCreations,
@@ -531,7 +532,7 @@ export default function CupExperience() {
                     {drink.name} <span>{drink.amharic}</span>
                   </strong>
                   <small>
-                    {drink.tagline} · {drink.basePrice} ETB
+                    {drink.tagline} · {liveBase} ETB
                   </small>
                 </div>
                 <button
@@ -539,7 +540,7 @@ export default function CupExperience() {
                   className="change-drink-btn"
                   onClick={() => setStage('choose')}
                 >
-                  Change
+                  {cartCount > 0 ? '+ Add another' : 'Change'}
                 </button>
               </div>
 
@@ -859,20 +860,35 @@ export default function CupExperience() {
             <strong aria-live="polite">{formatBirr(shownTotal)}</strong>
           </button>
 
-          <button
-            type="button"
-            disabled={ordersPaused || isSelectedUnavailable}
-            className={`add-btn floating-add-btn${justAdded ? ' added' : ''}`}
-            onClick={handleAdd}
-          >
-            {ordersPaused
-              ? 'Orders paused'
-              : isSelectedUnavailable
-                ? 'Unavailable'
-                : justAdded
-                  ? 'Added ✓'
-                  : 'Add to ritual →'}
-          </button>
+          <div className="floating-actions-right">
+            {justAdded && stage === 'customize' && (
+              <button
+                type="button"
+                className="pill ghost floating-another-btn"
+                onClick={() => {
+                  setStage('choose');
+                  setQuantity(1);
+                  setJustAdded(false);
+                }}
+              >
+                + Another
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={ordersPaused || isSelectedUnavailable}
+              className={`add-btn floating-add-btn${justAdded ? ' added' : ''}`}
+              onClick={handleAdd}
+            >
+              {ordersPaused
+                ? 'Orders paused'
+                : isSelectedUnavailable
+                  ? 'Unavailable'
+                  : justAdded
+                    ? 'Added ✓'
+                    : 'Add to ritual →'}
+            </button>
+          </div>
         </div>
       </div>
     </main>

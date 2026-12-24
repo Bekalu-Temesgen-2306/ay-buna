@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import AdminShell from '@/components/AdminShell';
+import { hasPermission, type UserRole } from '@/lib/permissions';
 import type { OrderStatus, StoreOrder } from '@/lib/store';
 
 const TABS: { key: 'all' | OrderStatus; label: string }[] = [
@@ -26,6 +27,7 @@ export default function AdminOrdersPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [role, setRole] = useState<UserRole>('owner');
 
   const load = async () => {
     const res = await fetch('/api/admin/orders', { cache: 'no-store' });
@@ -36,10 +38,18 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
+    void fetch('/api/auth/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.user?.role) setRole(d.user.role);
+      });
     void load();
     const id = window.setInterval(load, 8000);
     return () => window.clearInterval(id);
   }, []);
+
+  const canHandlePayments = hasPermission(role, 'payments');
+  const canRefund = hasPermission(role, 'refunds');
 
   const patchOrder = async (
     id: string,
@@ -164,20 +174,38 @@ export default function AdminOrdersPage() {
                       disabled={busyId === order.id}
                       onClick={() => patchOrder(order.id, { orderStatus: action.next })}
                     >
-                      {action.label}
+                      {order.orderStatus === 'new' && order.paymentMethod === 'telebirr'
+                        ? 'Accept & request payment →'
+                        : action.label}
                     </button>
                   )}
 
-                  {!isPaid && !['rejected', 'cancelled'].includes(order.orderStatus) && (
-                    <button
-                      type="button"
-                      className="pill admin-pay-btn"
-                      disabled={busyId === order.id}
-                      onClick={() => patchOrder(order.id, { paymentStatus: 'paid' })}
-                    >
-                      {order.paymentMethod === 'cash' ? 'Mark cash paid' : 'Confirm paid'}
-                    </button>
-                  )}
+                  {canHandlePayments &&
+                    !isPaid &&
+                    order.paymentStatus !== 'refunded' &&
+                    !['rejected', 'cancelled'].includes(order.orderStatus) && (
+                      <button
+                        type="button"
+                        className="pill admin-pay-btn"
+                        disabled={busyId === order.id}
+                        onClick={() => patchOrder(order.id, { paymentStatus: 'paid' })}
+                      >
+                        {order.paymentMethod === 'cash' ? 'Mark cash paid' : 'Confirm paid'}
+                      </button>
+                    )}
+
+                  {canRefund &&
+                    isPaid &&
+                    ['rejected', 'cancelled'].includes(order.orderStatus) && (
+                      <button
+                        type="button"
+                        className="pill admin-danger-btn"
+                        disabled={busyId === order.id}
+                        onClick={() => patchOrder(order.id, { paymentStatus: 'refunded' })}
+                      >
+                        Mark refunded
+                      </button>
+                    )}
 
                   <button
                     type="button"

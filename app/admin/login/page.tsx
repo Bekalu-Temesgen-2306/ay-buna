@@ -26,7 +26,7 @@ export default function AdminLoginPage() {
         setError(data.error || 'Could not sign in.');
         return;
       }
-      router.push('/admin');
+      router.push(data.redirectTo || '/admin');
       router.refresh();
     } catch {
       setError('Network error. Please try again.');
@@ -76,9 +76,30 @@ export default function AdminLoginPage() {
         </form>
 
         <div className="admin-demo-hint">
-          <strong>Local demo login</strong>
-          <span>owner@aybuna.local · aybuna2026</span>
-          <small>No public admin registration. Set ADMIN_PASSWORD in .env.local for production.</small>
+          <strong>Local demo logins (click to fill)</strong>
+          <div className="demo-role-grid">
+            {(
+              [
+                ['Owner', 'owner@aybuna.local', 'aybuna2026'],
+                ['Manager', 'manager@aybuna.local', 'manager2026'],
+                ['Cashier', 'cashier@aybuna.local', 'cashier2026'],
+                ['Barista', 'barista@aybuna.local', 'barista2026'],
+              ] as const
+            ).map(([label, em, pw]) => (
+              <button
+                key={label}
+                type="button"
+                className="demo-role-chip"
+                onClick={() => {
+                  setEmail(em);
+                  setPassword(pw);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small>No public admin registration. Set ADMIN_PASSWORD in Vercel for production.</small>
         </div>
 
         <Link href="/" className="admin-back-link">

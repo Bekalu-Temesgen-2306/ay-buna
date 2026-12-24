@@ -4083,3 +4083,109 @@ textarea:focus-visible {
   color: var(--text-muted);
   line-height: 1.5;
 }
+
+/* ===========================
+   MULTI-DRINK, ACCEPT-BEFORE-PAY, REFUNDS & ROLES
+   =========================== */
+.floating-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.floating-another-btn {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.order-alert-banner {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid;
+}
+
+.order-alert-banner strong {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+}
+
+.order-alert-banner p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.order-alert-banner small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.order-alert-banner.rejected {
+  background: rgba(240, 138, 122, 0.14);
+  border-color: rgba(240, 138, 122, 0.52);
+  color: #f8cdc4;
+}
+
+.order-alert-banner.waiting {
+  background: rgba(223, 168, 83, 0.12);
+  border-color: rgba(223, 168, 83, 0.42);
+  color: #f5dfb0;
+}
+
+.order-alert-banner.pay-now {
+  background: rgba(139, 191, 101, 0.12);
+  border-color: rgba(139, 191, 101, 0.48);
+  color: #d6f2bd;
+  gap: 10px;
+}
+
+.pay-refunded {
+  background: rgba(167, 139, 250, 0.16);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #ddd6fe;
+}
+
+.pay-unpaid {
+  background: rgba(243, 224, 194, 0.08);
+  color: var(--text-muted);
+}
+
+.demo-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.demo-role-chip {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(223, 168, 83, 0.4);
+  background: rgba(223, 168, 83, 0.1);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.demo-role-chip:hover {
+  background: var(--gold);
+  color: #160c07;
+}
+
+.admin-role-select {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text);
+  background: rgba(16, 8, 4, 0.8);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 5px 8px;
+}

@@ -5,7 +5,7 @@ export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('menu');
   if (auth instanceof Response) return auth;
 
   const { id } = await params;
@@ -68,7 +68,7 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('menu');
   if (auth instanceof Response) return auth;
 
   const { id } = await params;

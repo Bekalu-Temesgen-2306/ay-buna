@@ -111,6 +111,10 @@ export async function POST(req: Request) {
     baseUrl: originUrl,
   });
 
+  // Accept-Before-Payment: Telebirr orders start UNPAID awaiting shop acceptance!
+  // This prevents charging customers for out-of-stock ingredients or kitchen rushes.
+  const initialPaymentStatus = paymentMethod === 'telebirr' ? 'unpaid' : initPay.status;
+
   const order: StoreOrder = {
     id,
     code,
@@ -119,7 +123,7 @@ export async function POST(req: Request) {
     pickupNote,
     orderStatus: 'new',
     paymentMethod,
-    paymentStatus: initPay.status,
+    paymentStatus: initialPaymentStatus,
     subtotal: total,
     total,
     rejectionReason: '',
@@ -131,7 +135,7 @@ export async function POST(req: Request) {
         txRef: initPay.txRef,
         amount: total,
         currency: 'ETB',
-        status: initPay.status,
+        status: initialPaymentStatus,
         createdAt: now,
       },
     ],
@@ -156,7 +160,7 @@ export async function POST(req: Request) {
       paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus,
       txRef: initPay.txRef,
-      checkoutUrl: initPay.checkoutUrl,
+      checkoutUrl: undefined, // Revealed on /order/[id] only AFTER shop accepts!
       paymentMode: initPay.mode,
       createdAt: order.createdAt,
       summary: order.items.map((it) => ({

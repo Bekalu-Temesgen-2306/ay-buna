@@ -11,7 +11,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('reports');
   if (auth instanceof Response) return auth;
 
   const body = (await req.json().catch(() => null)) as {

@@ -332,16 +332,8 @@ export function RitualProvider({ children }: { children: ReactNode }) {
       setCart([]);
       setDrawerOpen(false);
       audioRef.current?.playStamp();
-      // Route Telebirr/Chapa orders straight to hosted checkout; Cash orders go to live tracker
-      if (data.checkoutUrl) {
-        if (data.checkoutUrl.startsWith('http')) {
-          window.location.href = data.checkoutUrl;
-        } else {
-          router.push(data.checkoutUrl);
-        }
-      } else {
-        router.push(`/order/${data.id}`);
-      }
+      // Accept-Before-Payment: always land on live /order/[id] tracker first!
+      router.push(`/order/${data.id}`);
     },
     [cart, router],
   );

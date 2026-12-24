@@ -5,7 +5,7 @@ import { appendAudit, ensurePhase3Data, readStore, writeStore } from '@/lib/stor
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('inventory');
   if (auth instanceof Response) return auth;
 
   const store = ensurePhase3Data(readStore());
@@ -16,7 +16,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('inventory');
   if (auth instanceof Response) return auth;
 
   const body = (await req.json().catch(() => null)) as {

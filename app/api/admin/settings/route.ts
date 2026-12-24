@@ -4,7 +4,7 @@ import { appendAudit, readStore, writeStore } from '@/lib/store';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('settings');
   if (auth instanceof Response) return auth;
 
   const store = readStore();
@@ -12,7 +12,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('settings');
   if (auth instanceof Response) return auth;
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;

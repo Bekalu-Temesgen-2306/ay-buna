@@ -3,15 +3,16 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { hasPermission, type Permission, type UserRole } from '@/lib/permissions';
 
-const NAV = [
-  { href: '/admin', label: 'Overview', icon: '◈' },
-  { href: '/admin/orders', label: 'Orders', icon: '▤' },
-  { href: '/admin/menu', label: 'Menu & Modifiers', icon: '☕' },
-  { href: '/admin/inventory', label: 'Inventory', icon: '▣' },
-  { href: '/admin/reports', label: 'Reports & Profit', icon: '◔' },
-  { href: '/admin/staff', label: 'Staff & Roles', icon: '◎' },
-  { href: '/admin/settings', label: 'Settings', icon: '⚙' },
+const NAV: { href: string; label: string; icon: string; perm: Permission }[] = [
+  { href: '/admin', label: 'Overview', icon: '◈', perm: 'overview' },
+  { href: '/admin/orders', label: 'Orders', icon: '▤', perm: 'orders' },
+  { href: '/admin/menu', label: 'Menu & Modifiers', icon: '☕', perm: 'menu' },
+  { href: '/admin/inventory', label: 'Inventory', icon: '▣', perm: 'inventory' },
+  { href: '/admin/reports', label: 'Reports & Profit', icon: '◔', perm: 'reports' },
+  { href: '/admin/staff', label: 'Staff & Roles', icon: '◎', perm: 'staff' },
+  { href: '/admin/settings', label: 'Settings', icon: '⚙', perm: 'settings' },
 ];
 
 export default function AdminShell({
@@ -27,7 +28,7 @@ export default function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<{ email: string; role: string } | null>(null);
+  const [user, setUser] = useState<{ email: string; role: UserRole; name?: string } | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export default function AdminShell({
         </div>
 
         <nav className="admin-nav" aria-label="Admin navigation">
-          {NAV.map((item) => {
+          {NAV.filter((item) => user && hasPermission(user.role, item.perm)).map((item) => {
             const active =
               item.href === '/admin'
                 ? pathname === '/admin'

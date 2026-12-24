@@ -165,6 +165,16 @@ export interface StoreExpense {
   createdAt: string;
 }
 
+export interface StoreStaffUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  passwordHash: string;
+  active: boolean;
+  createdAt: string;
+}
+
 export interface DataSnapshot {
   products: StoreProduct[];
   origins: StoreOrigin[];
@@ -175,6 +185,7 @@ export interface DataSnapshot {
   inventory?: StoreInventoryItem[];
   stockMovements?: StockMovement[];
   expenses?: StoreExpense[];
+  staffUsers?: StoreStaffUser[];
 }
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
@@ -418,11 +429,67 @@ export function defaultExpenses(): StoreExpense[] {
   ];
 }
 
-// Automatically ensure inventory & expenses exist when loading older .data/aybuna.json files
+export function hashPassword(password: string, salt?: string): string {
+  const s = salt || crypto.randomBytes(12).toString('hex');
+  const derived = crypto.scryptSync(password, s, 32).toString('hex');
+  return `${s}:${derived}`;
+}
+
+export function verifyPasswordHash(password: string, stored: string): boolean {
+  const [salt, expectedHex] = stored.split(':');
+  if (!salt || !expectedHex) return false;
+  try {
+    const derived = crypto.scryptSync(password, salt, 32);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+export function defaultStaffUsers(): StoreStaffUser[] {
+  if (process.env.NODE_ENV === 'production' && process.env.ADMIN_PASSWORD) {
+    return [];
+  }
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'staff-manager',
+      email: 'manager@aybuna.local',
+      name: 'Abebe (Manager)',
+      role: 'manager',
+      passwordHash: hashPassword('manager2026'),
+      active: true,
+      createdAt: now,
+    },
+    {
+      id: 'staff-cashier',
+      email: 'cashier@aybuna.local',
+      name: 'Sara (Cashier)',
+      role: 'cashier',
+      passwordHash: hashPassword('cashier2026'),
+      active: true,
+      createdAt: now,
+    },
+    {
+      id: 'staff-barista',
+      email: 'barista@aybuna.local',
+      name: 'Dawit (Barista)',
+      role: 'barista',
+      passwordHash: hashPassword('barista2026'),
+      active: true,
+      createdAt: now,
+    },
+  ];
+}
+
+// Automatically ensure inventory, expenses & staffUsers exist when loading older .data/aybuna.json files
 export function ensurePhase3Data(store: DataSnapshot): DataSnapshot {
   if (!store.inventory || store.inventory.length === 0) store.inventory = defaultInventory();
   if (!store.stockMovements) store.stockMovements = [];
   if (!store.expenses) store.expenses = defaultExpenses();
+  if (!store.staffUsers) store.staffUsers = defaultStaffUsers();
   return store;
 }
 

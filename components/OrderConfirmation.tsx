@@ -112,7 +112,16 @@ export default function OrderConfirmation({ id }: { id: string }) {
     }
   };
 
-  // Prefer real staff status from /admin/orders when updated
+  const isRejected = order?.orderStatus === 'rejected' || order?.orderStatus === 'cancelled';
+  const needsPayment =
+    order?.paymentMethod === 'telebirr' &&
+    order?.orderStatus === 'accepted' &&
+    Boolean(order?.checkoutUrl) &&
+    order?.paymentStatus !== 'paid' &&
+    order?.paymentStatus !== 'refunded';
+  const awaitingApproval =
+    order?.paymentMethod === 'telebirr' && order?.orderStatus === 'new';
+
   const statusMap: Record<string, number> = {
     new: 0,
     accepted: 1,
@@ -124,7 +133,7 @@ export default function OrderConfirmation({ id }: { id: string }) {
     order?.orderStatus && order.orderStatus in statusMap
       ? statusMap[order.orderStatus]
       : null;
-  const isReady = liveStage !== null ? liveStage >= 3 : progress >= 1;
+  const isReady = !isRejected && (liveStage !== null ? liveStage >= 3 : progress >= 1);
   const stageIdx =
     liveStage !== null
       ? liveStage
@@ -135,8 +144,11 @@ export default function OrderConfirmation({ id }: { id: string }) {
           : progress < 0.99
             ? 2
             : 3;
-  const displayProgress =
-    liveStage !== null ? [0.18, 0.45, 0.78, 1][liveStage] : progress;
+  const displayProgress = isRejected
+    ? 0
+    : liveStage !== null
+      ? [0.18, 0.45, 0.78, 1][liveStage]
+      : progress;
   const stages = ['Received', 'Accepted', 'Preparing', 'Ready!'];
   const activeScene = CEREMONY_SCENES[stageIdx];
 
@@ -169,8 +181,51 @@ export default function OrderConfirmation({ id }: { id: string }) {
         </div>
 
         <section className="order-ticket-card">
-          <p className="receipt-eyebrow">አመሰግናለሁ · Order Confirmed</p>
-          <h1>{isReady ? 'Your cup is ready' : 'We are brewing your ritual'}</h1>
+          <p className="receipt-eyebrow">
+            {isRejected ? 'Order update' : 'አመሰግናለሁ · Order Confirmed'}
+          </p>
+          <h1>
+            {isRejected
+              ? 'Order could not be fulfilled'
+              : awaitingApproval
+                ? 'Awaiting shop confirmation'
+                : needsPayment
+                  ? 'Order accepted — ready to pay'
+                  : isReady
+                    ? 'Your cup is ready'
+                    : 'We are brewing your ritual'}
+          </h1>
+
+          {isRejected && (
+            <div className="order-alert-banner rejected" role="alert">
+              <strong>{order?.orderStatus === 'cancelled' ? 'Order cancelled' : 'Order rejected'}</strong>
+              <p>{order?.rejectionReason || 'The shop could not prepare this order right now.'}</p>
+              <small>
+                {order?.paymentStatus === 'refunded'
+                  ? `Refund issued · ${order.total} ETB returned.`
+                  : order?.paymentStatus === 'paid'
+                    ? `Refund pending — staff will return ${order.total} ETB.`
+                    : 'Nothing was charged.'}
+              </small>
+            </div>
+          )}
+
+          {awaitingApproval && !isRejected && (
+            <div className="order-alert-banner waiting">
+              <strong>Accept before payment</strong>
+              <p>Our team is checking stock before unlocking Telebirr payment. Nothing has been charged yet.</p>
+            </div>
+          )}
+
+          {needsPayment && order?.checkoutUrl && (
+            <div className="order-alert-banner pay-now">
+              <strong>Shop accepted your order!</strong>
+              <p>Complete payment now so the barista can start brewing.</p>
+              <Link href={order.checkoutUrl} className="pill primary full">
+                Pay with Telebirr · {order.total} ETB →
+              </Link>
+            </div>
+          )}
 
           <div className="order-code-banner">
             <div>
@@ -202,16 +257,15 @@ export default function OrderConfirmation({ id }: { id: string }) {
                 <span>
                   {order.paymentStatus === 'paid'
                     ? 'Paid ✓'
-                    : order.paymentStatus === 'cash_due'
-                      ? 'Cash due at counter'
-                      : order.paymentStatus === 'pending'
-                        ? 'Telebirr (test) pending'
-                        : 'Demo order'}
+                    : order.paymentStatus === 'refunded'
+                      ? 'Refunded'
+                      : order.paymentStatus === 'cash_due'
+                        ? 'Cash due at counter'
+                        : order.paymentStatus === 'pending'
+                          ? 'Telebirr payment requested'
+                          : 'Not charged yet'}
                 </span>
               </div>
-              {order.rejectionReason && (
-                <p className="order-card-reject">Order update: {order.rejectionReason}</p>
-              )}
               {order.pickupNote && (
                 <p className="order-note-line">Note: “{order.pickupNote}”</p>
               )}

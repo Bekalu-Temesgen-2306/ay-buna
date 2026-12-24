@@ -9,7 +9,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('menu');
   if (auth instanceof Response) return auth;
 
   const store = readStore();
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('menu');
   if (auth instanceof Response) return auth;
 
   const body = (await req.json().catch(() => null)) as Partial<StoreProduct> | null;
@@ -94,7 +94,7 @@ export async function POST(req: Request) {
 
 // Update origin availability/price or modifier price deltas cleanly
 export async function PATCH(req: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireAdminApi('menu');
   if (auth instanceof Response) return auth;
 
   const body = (await req.json().catch(() => null)) as {

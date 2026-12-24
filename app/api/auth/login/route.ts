@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getConfiguredAdmin, safeEqual } from '@/lib/auth';
+import { defaultAdminHome } from '@/lib/permissions';
 import { SESSION_COOKIE, signSession } from '@/lib/session';
-import { appendAudit, readStore, writeStore } from '@/lib/store';
+import { appendAudit, ensurePhase3Data, readStore, verifyPasswordHash, writeStore } from '@/lib/store';
 
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as {
@@ -12,38 +13,49 @@ export async function POST(req: Request) {
   const email = typeof body?.email === 'string' ? body.email.toLowerCase().trim() : '';
   const password = typeof body?.password === 'string' ? body.password : '';
 
-  const admin = getConfiguredAdmin();
-  if (!admin.password) {
-    return Response.json(
-      { error: 'Admin password is not configured on this server.' },
-      { status: 503 },
-    );
+  if (!email || !password) {
+    return Response.json({ error: 'Email and password are required.' }, { status: 400 });
   }
 
-  if (!safeEqual(email, admin.email) || !safeEqual(password, admin.password)) {
+  const store = ensurePhase3Data(readStore());
+  const owner = getConfiguredAdmin();
+
+  let matchedUser: { email: string; name: string; role: 'owner' | 'manager' | 'cashier' | 'barista' } | null = null;
+
+  // 1. Check root Owner account
+  if (owner.password && safeEqual(email, owner.email) && safeEqual(password, owner.password)) {
+    matchedUser = { email: owner.email, name: 'Shop Owner', role: 'owner' };
+  }
+
+  // 2. Check active Staff accounts (manager, cashier, barista, additional owners)
+  if (!matchedUser) {
+    const staff = (store.staffUsers || []).find(
+      (u) => u.email.toLowerCase() === email && u.active,
+    );
+    if (staff && verifyPasswordHash(password, staff.passwordHash)) {
+      matchedUser = { email: staff.email, name: staff.name, role: staff.role };
+    }
+  }
+
+  if (!matchedUser) {
     return Response.json({ error: 'Invalid email or password.' }, { status: 401 });
   }
 
-  const token = await signSession({
-    email: admin.email,
-    name: 'Shop Owner',
-    role: 'owner',
-  });
-
-  const store = readStore();
+  const token = await signSession(matchedUser);
   appendAudit(
     store,
-    { email: admin.email, role: 'owner' },
+    { email: matchedUser.email, role: matchedUser.role },
     'auth.login',
     'user',
-    admin.email,
-    'Signed in to Ay Buna Admin workspace.',
+    matchedUser.email,
+    `${matchedUser.name} (${matchedUser.role}) signed in.`,
   );
   writeStore(store);
 
   const res = NextResponse.json({
     ok: true,
-    user: { email: admin.email, name: 'Shop Owner', role: 'owner' },
+    user: matchedUser,
+    redirectTo: defaultAdminHome(matchedUser.role),
   });
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
