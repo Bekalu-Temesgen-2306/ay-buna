@@ -20,6 +20,16 @@ export async function POST(req: Request) {
   const store = ensurePhase3Data(readStore());
   const owner = getConfiguredAdmin();
 
+  if (!owner.password && (store.staffUsers || []).length === 0) {
+    return Response.json(
+      {
+        error:
+          'Admin credentials are not configured yet. Add ADMIN_EMAIL and ADMIN_PASSWORD in Vercel Environment Variables (Production), then redeploy.',
+      },
+      { status: 503 },
+    );
+  }
+
   let matchedUser: { email: string; name: string; role: 'owner' | 'manager' | 'cashier' | 'barista' } | null = null;
 
   // 1. Check root Owner account

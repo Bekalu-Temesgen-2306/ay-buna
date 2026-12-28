@@ -4,9 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+const IS_DEV = process.env.NODE_ENV !== 'production';
+
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('owner@aybuna.local');
+  const [email, setEmail] = useState(IS_DEV ? 'owner@aybuna.local' : '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,6 +54,7 @@ export default function AdminLoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              placeholder="owner@yourdomain.com"
               autoComplete="email"
             />
           </label>
@@ -75,32 +78,34 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        <div className="admin-demo-hint">
-          <strong>Local demo logins (click to fill)</strong>
-          <div className="demo-role-grid">
-            {(
-              [
-                ['Owner', 'owner@aybuna.local', 'aybuna2026'],
-                ['Manager', 'manager@aybuna.local', 'manager2026'],
-                ['Cashier', 'cashier@aybuna.local', 'cashier2026'],
-                ['Barista', 'barista@aybuna.local', 'barista2026'],
-              ] as const
-            ).map(([label, em, pw]) => (
-              <button
-                key={label}
-                type="button"
-                className="demo-role-chip"
-                onClick={() => {
-                  setEmail(em);
-                  setPassword(pw);
-                }}
-              >
-                {label}
-              </button>
-            ))}
+        {IS_DEV && (
+          <div className="admin-demo-hint">
+            <strong>Local demo logins (click to fill)</strong>
+            <div className="demo-role-grid">
+              {(
+                [
+                  ['Owner', 'owner@aybuna.local', 'aybuna2026'],
+                  ['Manager', 'manager@aybuna.local', 'manager2026'],
+                  ['Cashier', 'cashier@aybuna.local', 'cashier2026'],
+                  ['Barista', 'barista@aybuna.local', 'barista2026'],
+                ] as const
+              ).map(([label, em, pw]) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="demo-role-chip"
+                  onClick={() => {
+                    setEmail(em);
+                    setPassword(pw);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <small>Hidden automatically in production builds.</small>
           </div>
-          <small>No public admin registration. Set ADMIN_PASSWORD in Vercel for production.</small>
-        </div>
+        )}
 
         <Link href="/" className="admin-back-link">
           ← Back to customer store

@@ -6,9 +6,11 @@ import { SESSION_COOKIE, verifySession, type SessionPayload } from './session';
 // Root owner account comes from environment variables.
 // In local development without ADMIN_PASSWORD set, a clear demo password is used.
 export function getConfiguredAdmin() {
-  const email = (process.env.ADMIN_EMAIL || 'owner@aybuna.local').toLowerCase().trim();
-  const password =
+  const rawEmail = process.env.ADMIN_EMAIL || 'owner@aybuna.local';
+  const rawPassword =
     process.env.ADMIN_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'aybuna2026' : '');
+  const email = rawEmail.replace(/^["']|["']$/g, '').toLowerCase().trim();
+  const password = rawPassword.replace(/^["']|["']$/g, '');
   return { email, password, isDemoDefault: !process.env.ADMIN_PASSWORD };
 }
 

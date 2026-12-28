@@ -449,7 +449,7 @@ export function verifyPasswordHash(password: string, stored: string): boolean {
 }
 
 export function defaultStaffUsers(): StoreStaffUser[] {
-  if (process.env.NODE_ENV === 'production' && process.env.ADMIN_PASSWORD) {
+  if (process.env.NODE_ENV === 'production') {
     return [];
   }
   const now = new Date().toISOString();
